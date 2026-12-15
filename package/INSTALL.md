@@ -18,9 +18,7 @@
 - [BG3 Script Extender](https://github.com/Norbyte/bg3se). It is a separate project and is not included;
   [BG3 Mod Manager](https://github.com/LaughingLeader/BG3ModManager) installs it in one click.
 - **The stars and outlines in the game's menus need Script Extender v33 or newer.** On v32 the advisor window (F7)
-  works. Until v33 is a normal release, get it from the Devel channel: create a file
-  `ScriptExtenderUpdaterConfig.json` in the game's `bin` folder containing `{"UpdateChannel": "Devel"}`,
-  then start the game once. Delete that file to go back to normal releases.
+  works. The normal release is v33 or newer; an older Script Extender updates itself when the game starts.
 - Game language English for the in-menu marks (the advisor window works in any language).
 
 ## Install with BG3 Mod Manager
@@ -40,7 +38,7 @@ runs through Steam's Proton; points marked *(unverified)* are the least certain.
 worked and what did not in [this issue](https://github.com/md12ol/LootAdvisor/issues/80).
 
 - **Script Extender** loads under Proton only with this Steam launch option (game *Properties > General > Launch
-  Options*): `WINEDLLOVERRIDES="DWrite=n,b" %command%`. The game's `bin` folder (for the Devel channel file above)
+  Options*): `WINEDLLOVERRIDES="DWrite=n,b" %command%`. The game's `bin` folder (where Script Extender goes)
   is inside the game's install folder: Steam *Manage > Browse local files*.
 - **The game's user-data folder** (Windows `%LOCALAPPDATA%\Larian Studios\Baldur's Gate 3\`) is inside the Proton
   prefix:

@@ -210,7 +210,7 @@ def shared_chapter(mod):
       </div>
       <h3 id="se">Script Extender and a mod manager</h3>
       <ol class="steps">
-        <li>Get <a href="%(bg3mm)s">BG3 Mod Manager</a> (free). In it, choose <i>Tools &gt; Download and Extract the Script Extender</i>. That installs <a href="%(se)s">BG3 Script Extender</a> in one click. %(name)s's marks inside the game's own interface need version 33 or newer; until v33 is a normal release, get it from the Devel channel: create a file <code>ScriptExtenderUpdaterConfig.json</code> in the game's <code>bin</code> folder containing <code>{"UpdateChannel": "Devel"}</code>, then start the game once. Delete that file to go back to normal releases. Script Extender is a separate community project and is not included with this mod.</li>
+        <li>Get <a href="%(bg3mm)s">BG3 Mod Manager</a> (free). In it, choose <i>Tools &gt; Download and Extract the Script Extender</i>. That installs <a href="%(se)s">BG3 Script Extender</a> in one click. %(name)s's marks inside the game's own interface need version 33 or newer. The normal release is v33 or newer; an older Script Extender updates itself when the game starts. Script Extender is a separate community project and is not included with this mod.</li>
         <li>Drag <code>%(mod)s.pak</code> into BG3 Mod Manager (or <i>File &gt; Import Mod</i>), move %(name)s to the active mods list, then <i>Save Load Order</i> and <i>Export Load Order to Game</i>.</li>
         <li>Start the game. If a <b>Mod Verification</b> dialog lists %(name)s, tick it and choose Start Game.</li>
       </ol>
