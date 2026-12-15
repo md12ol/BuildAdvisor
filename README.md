@@ -9,9 +9,8 @@ Shows the strongest community build for your character and marks the right choic
 
 ## Requirements
 - [BG3 Script Extender](https://github.com/Norbyte/bg3se). BG3 Mod Manager can install it. The stars and outlines in the
-  game's menus need v33 or newer; on v32 the advisor window works. Until v33 is a normal release, get it from the Devel channel: create a file
-  `ScriptExtenderUpdaterConfig.json` in the game's `bin` folder containing `{"UpdateChannel": "Devel"}`,
-  then start the game once. Delete that file to go back to normal releases.
+  game's menus need v33 or newer; on v32 the advisor window works. The normal release is
+  v33 or newer; an older Script Extender updates itself when the game starts.
 - Game language set to English. The in-menu highlighting matches English labels; the advisor window works in any language.
 
 ## Install
