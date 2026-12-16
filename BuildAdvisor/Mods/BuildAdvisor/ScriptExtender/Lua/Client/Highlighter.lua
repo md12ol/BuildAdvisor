@@ -79,23 +79,60 @@ end
 -- named by the x:Name of their XAML page (GameMenu.xaml: "GameMenu"). The game's message boxes (the respec "lose
 -- progress?" confirmation, the new game's tutorial question) are the widget of MessageBox.xaml, "Dialog_box", and
 -- MessageBox_c.xaml on a controller. Script Extender windows draw over every game widget, so the advisor window
--- hides while one of them is shown. Run through BA.HL.Run only: sets BA.HL.menuOpen. The widgets sit a few levels
--- below ContentRoot; their insides are not walked.
+-- hides while one of them is shown. The widgets sit a few levels below ContentRoot; their insides are not walked.
 BA.HL.PAUSE_WIDGETS = { GameMenu = true, GameOptions = true, InterfaceOptions = true, AccessibilityOptions = true,
                         ConnectivityMenu = true, LoadGame = true, SaveGame = true,
                         Dialog_box = true, MessageBox_c = true }
+-- The creation, respec and level-up pages. The game opens them only on the screen of the player who uses them, so
+-- they tell whose level-up it is in multiplayer.
+BA.HL.BUILD_WIDGETS = { CharacterLevelUp = "levelup", CharacterLevelUp_c = "levelup",
+                        CharacterCreation = "creation", CharacterCreation_c = "creation",
+                        CharacterRespec = "creation", CharacterRespec_c = "creation",
+                        CharacterFullRespec = "creation", CharacterFullRespec_c = "creation" }
+-- The definition component a page edits: looked at first, so that another player's respec does not hide an own creation
+local PAGE_COMPONENT = { CharacterCreation = "CCCharacterDefinition", CharacterRespec = "CCRespecDefinition",
+                         CharacterFullRespec = "CCFullRespecDefinition" }
+
+local function readString(o, k)
+  local v = o and (try(getField, o, k) or try(getProp, o, k))
+  return type(v) == "string" and v ~= "" and v or nil
+end
+local function readObject(o, k) return o and (try(getField, o, k) or try(getProp, o, k)) or nil end
+
+-- What an open build page says about its character: a level-up page its UUID (the XAML binds "LevelUpCharacter"), a
+-- creation or respec page the class, race and origin selected on it. Unreadable parts are nil.
+local function readPage(widget, name, kind)
+  local dc = try(getDC, widget)
+  if kind == "levelup" then
+    local uuid = readString(readObject(dc, "LevelUpCharacter"), "EntityUUID")
+    return { kind = kind, uuid = uuid and uuid:lower() }
+  end
+  return { kind = kind, component = PAGE_COMPONENT[(name:gsub("_c$", ""))],
+           class = readString(readObject(dc, "SelectedClass"), "IDString"),
+           race = readString(readObject(dc, "SelectedRace"), "IDString"),
+           origin = readString(readObject(dc, "SelectedOrigin"), "IDString") }
+end
+
+-- Run through BA.HL.Run only. Sets BA.HL.menuOpen and BA.HL.screen: the build page open on this screen (readPage; also
+-- while the pause menu covers it), false when there is none, nil when the widgets cannot be read.
 function BA.HL.CheckMenu()
   local root = try(Ext.UI.GetRoot)
-  if not root then return end
+  if not root then BA.HL.screen = nil; return end
   local content = try(function() return root:Find("ContentRoot") end) or root
-  local open, budget = false, 400
+  local open, page, gameWidgets, budget = false, nil, false, 400
   local function go(e, d)
-    if open or budget <= 0 then return end
+    if budget <= 0 then return end
     budget = budget - 1
     if tostring(try(getType, e)):find("UIWidget", 1, true) then
+      local name = try(getName, e) or ""
+      if name ~= ASSET_WIDGET then gameWidgets = true end
+      local kind = BA.HL.BUILD_WIDGETS[name]
+      if kind then page = readPage(e, name, kind) end
       -- an unreadable Visibility counts as shown: the widget only exists while its state is on the stack
-      local v = try(getProp, e, "Visibility")
-      if BA.HL.PAUSE_WIDGETS[try(getName, e) or ""] and (v == nil or tostring(v) == "Visible") then open = true end
+      if BA.HL.PAUSE_WIDGETS[name] then
+        local v = try(getProp, e, "Visibility")
+        if v == nil or tostring(v) == "Visible" then open = true end
+      end
       return
     end
     if d >= 4 then return end
@@ -106,6 +143,10 @@ function BA.HL.CheckMenu()
   end
   go(content, 0)
   BA.HL.menuOpen = open
+  if page then BA.HL.screen = page
+  elseif open then return -- the page may be gone from the tree under the menu: what was open stays
+  elseif gameWidgets and budget > 0 then BA.HL.screen = false
+  else BA.HL.screen = nil end
 end
 
 local function stripMark(t)

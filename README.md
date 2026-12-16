@@ -17,7 +17,9 @@ Shows the strongest community build for your character and marks the right choic
 1. Install Script Extender.
 2. Download `BuildAdvisor-X.Y.Z.zip` from the [Releases](https://github.com/md12ol/BuildAdvisor/releases) page (or the mod's Nexus Mods page) and import its `BuildAdvisor.pak` (see [`INSTALL.md`](package/INSTALL.md)) with BG3 Mod Manager, or copy it to
    `%LOCALAPPDATA%\Larian Studios\Baldur's Gate 3\Mods\`. Then enable it in the mod manager and export the load order.
-3. Start the game. The window opens on its own in character creation and level-up. **F7** toggles it (F9 = photo mode and F10 = hide UI are game keys).
+3. Start the game. The window opens on its own in character creation and level-up. **F7** toggles it when pressed alone (F9 = photo mode and F10 = hide UI are game keys).
+4. With ImpUI (ImprovedUI) or another mod that replaces the level-up screen, put Build Advisor below it in the load
+   order; otherwise the rainbow outlines can be missing.
 
 **Linux and Steam Deck (Proton):** not tested yet. [`INSTALL.md`](package/INSTALL.md#linux-and-steam-deck-untested)
 has a *Linux and Steam Deck (untested)* section: the Script Extender launch option and where the game's folders are
@@ -32,6 +34,11 @@ It works in two ways:
    Advisor's sets 1-3, each a list of items per act; items you have and items that count only if you already have them
    are marked), read from Loot Advisor while the game runs; without it, one line saying where the gear sets come from.
    Loot Advisor's sets are made for these builds: a character on none of them gets the closest build's items there. In creation, respec and level-up it sits beside the game's left selection panel, as tall as that panel.
+
+**Multiplayer:** the window follows only your own character. Each player needs the mod to see it.
+
+**Classes from other mods:** a character with a class none of the builds uses gets no recommendation, no window and no
+marks; F7 says so, and you can still pick a build by hand.
 
 ## Settings
 These are in the window: build picker (remembered for each character), *Show all builds*, *Highlight in game menus*, *Auto-open*.

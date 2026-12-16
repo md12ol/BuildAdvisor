@@ -96,9 +96,9 @@ function BA.UI.Init()
   local combo = w:AddCombo("Build")
   combo.OnChange = function(c)
     local entry = BA.UI.ranked and BA.UI.ranked[c.SelectedIndex + 1]
-    if entry and BA.UI.charKey then
-      BA.Settings.Choices[BA.UI.charKey] = entry.build.id
-      BA.SaveSettings()
+    if entry and BA.UI.ctx then
+      BA.UI.autoOpened = false -- the player is using the window: it stays, whatever is picked
+      BA.Choose(BA.UI.ctx, entry.build and entry.build.id)
       BA.Refresh(true)
     end
   end
@@ -139,6 +139,7 @@ end
 
 function BA.UI.Toggle()
   if not BA.UI.window then return end
+  BA.UI.autoOpened = false
   if BA.UI.menuHidden then
     BA.UI.reopen = not BA.UI.reopen
     BA.UI.userClosed = not BA.UI.reopen
@@ -149,11 +150,15 @@ function BA.UI.Toggle()
   if BA.UI.window.Open then BA.Refresh(true) end
 end
 
+-- Opens the window by itself; BA.UI.autoOpened tells it from one the player opened
 function BA.UI.Show()
   local w = BA.UI.window
-  if BA.UI.menuHidden then BA.UI.reopen = true; return end
+  if BA.UI.menuHidden then
+    if not BA.UI.reopen then BA.UI.reopen, BA.UI.autoOpened = true, true end
+    return
+  end
   if w and not w.Open then
-    w.Open = true
+    w.Open, BA.UI.autoOpened = true, true
     BA.Refresh(true)
   end
 end
@@ -382,15 +387,16 @@ local ROW = {
 }
 local function rows(parent, list) for _, r in ipairs(list) do ROW[r.style](parent, r.text) end end
 
--- ctx: detection result (may be nil); ranked: { {build, reason} }; analysis: BA.Analyse result
+-- ctx: detection result (may be nil); ranked: BA.RankBuilds result; analysis: BA.Analyse result
 function BA.UI.Render(ctx, ranked, selectedIdx, analysis)
   if not BA.UI.window then return end
-  BA.UI.ranked = ranked
+  BA.UI.ranked, BA.UI.ctx = ranked, ctx
   BA.UI.Place(BA.IsCreationMode(ctx))
 
   local names = {}
   for i, e in ipairs(ranked or {}) do
-    names[i] = (i == 1 and "[Recommended] " or "") .. e.build.name .. "  (" .. e.build.tier .. ")"
+    if e.none then names[i] = "No build for " .. e.none.display
+    else names[i] = (i == 1 and "[Recommended] " or "") .. e.build.name .. "  (" .. e.build.tier .. ")" end
   end
   BA.UI.combo.Options = names
   BA.UI.combo.SelectedIndex = math.max(0, (selectedIdx or 1) - 1)
@@ -404,6 +410,13 @@ function BA.UI.Render(ctx, ranked, selectedIdx, analysis)
   end
   local entry = ranked and ranked[selectedIdx or 1]
   if not entry then return end
+  if entry.none then
+    text(c, screenName(ctx) .. ": " .. describeChar(ctx), GOLD)
+    text(c, "Build Advisor has no build for the " .. entry.none.display .. " class, so it marks nothing in the game's menus"
+      .. " and does not open by itself. To follow a build anyway, pick one in the list above.")
+    text(c, BA.Settings.Hotkey .. " shows or hides this window.", GREY)
+    return
+  end
   local b = entry.build
   local outline = BA.UI.Outline(ctx, entry, analysis)
   rows(c, outline.main)

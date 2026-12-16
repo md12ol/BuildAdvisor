@@ -27,6 +27,9 @@
 3. Move Build Advisor to the active mods list, then *Save Load Order* and *Export Load Order to Game*.
 4. Start the game. If a *Mod Verification* dialog lists Build Advisor, tick it and choose Start Game.
 
+With ImpUI (ImprovedUI) or another mod that replaces the level-up screen, put Build Advisor below it in the load order;
+otherwise the rainbow outlines can be missing.
+
 ## Install by hand
 1. Install Script Extender.
 2. Copy `BuildAdvisor.pak` to `%LOCALAPPDATA%\Larian Studios\Baldur's Gate 3\Mods\`.
@@ -49,7 +52,10 @@ worked and what did not in [this issue](https://github.com/md12ol/LootAdvisor/is
 - **BG3 Mod Manager:** the steps above are the same *(unverified on Linux)*.
 
 ## Where to find it in the game
-- The advisor window opens by itself in character creation, the Withers respec and every level-up; **F7** toggles it.
+- The advisor window opens by itself in character creation, the Withers respec and every level-up of your own
+  character; **F7** (pressed alone) toggles it. In multiplayer each player needs the mod.
+- For a character with a class from another mod that no build uses it stays closed and marks nothing. **F7** still opens
+  it, and you can pick a build by hand.
 - Choices the build wants are starred (`*`) in the game menus; tiles and spell icons get a rainbow outline.
 
 ## Uninstall
