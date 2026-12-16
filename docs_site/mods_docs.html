@@ -352,6 +352,10 @@ details.dev .dev-body h5 { font-size: var(--fs-s); margin: 1rem 0 .3rem; font-fa
           <tr><td class="nw">Party view (normal play)</td><td>Press <kbd>F7</kbd> at any time: it shows the <b>next</b> level-up for the character you have selected.</td><td>Hotkey only</td></tr>
         </tbody>
       </table></div>
+      <div class="prose">
+        <p><b>In multiplayer</b> the window follows only your own character: it opens for your creation, respec or level-up and stays closed for the other players'. Each player needs the mod to see it. <span class="pill unv">not yet checked in game</span></p>
+        <p><b>Classes from other mods.</b> A character with a class none of the builds uses (a modded Artificer, for example) gets no recommendation: the window does not open by itself and nothing is marked. <kbd>F7</kbd> still opens it, says so, and lets you pick a build by hand. While a character without such a class only looks at one under <i>Add Class</i>, its own plan stays.</p>
+      </div>
 
       <h4>Marks inside the game's own menus <span class="pill unv">not yet checked in game</span></h4>
       <div class="prose">
@@ -458,12 +462,12 @@ details.dev .dev-body h5 { font-size: var(--fs-s); margin: 1rem 0 .3rem; font-fa
       <div class="tw"><table>
         <thead><tr><th>Setting</th><th>Default</th><th>Meaning</th></tr></thead>
         <tbody>
-          <tr><td><code>Hotkey</code></td><td><code>F7</code></td><td>Window key. F9 (photo mode) and F10 (hide interface) are game keys; an old F9 or F10 setting is moved to F7.</td></tr>
+          <tr><td><code>Hotkey</code></td><td><code>F7</code></td><td>Window key, pressed alone: with Alt, Ctrl, Shift or the Windows key held it is left to the game and other mods. F9 (photo mode) and F10 (hide interface) are game keys; an old F9 or F10 setting is moved to F7.</td></tr>
           <tr><td><code>AutoOpen</code></td><td><code>true</code></td><td>Open in creation, respec and level-up.</td></tr>
           <tr><td><code>Highlight</code></td><td><code>true</code></td><td>Stars and point-buy targets in the game menus.</td></tr>
           <tr><td><code>ShowAll</code></td><td><code>false</code></td><td>List every build.</td></tr>
           <tr><td><code>FontScale</code></td><td><code>0.75</code></td><td>Text size of Script Extender windows (applies to all of them).</td></tr>
-          <tr><td><code>Choices</code></td><td>empty</td><td>Your build pick per character. Loot Advisor reads it too.</td></tr>
+          <tr><td><code>Choices</code></td><td>empty</td><td>Your build pick per character. Loot Advisor reads it too. <code>NamedBy</code>, <code>Fresh</code> and <code>ByHand</code> belong to it; leave them alone.</td></tr>
           <tr><td><code>UnsafeUiOnOldSE</code></td><td><code>false</code></td><td><code>true</code> draws the stars and outlines on Script Extender older than v33 anyway. Older versions change the menus while the game draws them, which can crash the game; use v33 instead.</td></tr>
         </tbody>
       </table></div>
@@ -476,6 +480,7 @@ details.dev .dev-body h5 { font-size: var(--fs-s); margin: 1rem 0 .3rem; font-fa
         <li>The "You need a guardian" screen is treated like your own character creation.</li>
         <li><b>Confirmed in the running game:</b> character creation, origins, star marks on race, class and subclass, point-buy targets, the skill picker and auto-hide. <b>Not yet checked in the game:</b> the new marks (background, deity, feat choices, tile and spell outlines, level-up ability targets) and the 22-build lists in creation, Withers' respec and level-up.</li>
         <li>Only the mouse-and-keyboard interface is supported; controller menus are laid out differently and are untested.</li>
+        <li>Mods that replace the creation, respec or level-up screens can take the rainbow outlines away; the stars stay. With ImpUI (ImprovedUI), put Build Advisor below it in the load order.</li>
         <li>Builds are fixed. They reflect Patch 8 rankings and do not adapt to your gear or party.</li>
         <li>If a game patch changes a menu, the affected part fails quietly. Untick <i>Highlight in game menus</i> if a menu looks wrong.</li>
       </ul>
@@ -483,14 +488,16 @@ details.dev .dev-body h5 { font-size: var(--fs-s); margin: 1rem 0 .3rem; font-fa
       <h3 id="ba-faq">FAQ</h3>
       <div class="faq">
         <details><summary>Nothing opens when I press F7.</summary><p>Check that Script Extender loaded (its console prints a line for each mod) and that Build Advisor is enabled. If you changed the key, the console line "[Build Advisor] loaded - press … to toggle" names it.</p></details>
-        <details><summary>Can I follow a different build than the recommended one?</summary><p>Yes. Pick it in the Build drop-down. The choice is saved per character and the stars follow it from then on.</p></details>
+        <details><summary>Can I follow a different build than the recommended one?</summary><p>Yes. Pick it in the Build drop-down. The choice is saved per character, also for two characters with the same name, and the stars follow it from then on.</p></details>
         <details><summary>My companion's levels don't match the plan.</summary><p>The window warns you and keeps showing the plan's next step. Respec at Withers in camp (100 gold) to start clean; the mod guides the respec and every level-up after it.</p></details>
-        <details><summary>Does it work for the Dark Urge or a custom Tav?</summary><p>Yes. The Dark Urge gets a fixed list (the Throw-Thief first, the Throwzerker second), then builds for the class you pick. A custom Tav gets builds that start as, or use, the class you pick.</p></details>
+        <details><summary>Does it work for the Dark Urge or a custom Tav?</summary><p>Yes. The Dark Urge gets a fixed list (the Throw-Thief first, the Throwzerker second), then builds for the class you pick. A custom Tav gets builds that start as, or use, the class you pick. A class added by another mod gets none.</p></details>
         <details><summary>Will it break my save if I remove it?</summary><p>No. It only reads the game and changes menu text while the menu is open.</p></details>
       </div>
 
       <h3 id="ba-status">Current status</h3>
       <ul class="log">
+        <li><time>2026-12-16</time><span><b>Modded classes and the hotkey</b>, checked in the game: a character with a class no build uses gets no window and no marks, and <kbd>F7</kbd> counts only when pressed alone.</span></li>
+        <li><time>2026-12-16</time><span><b>Multiplayer</b> <span class="pill unv">not yet checked in game</span> The window opens only for your own creation, respec or level-up, no longer for another player's, and keeps your own build while others level up too. Build picks are kept per character instead of per name.</span></li>
         <li><time>2026-10-10</time><span><b>Gear sets from Loot Advisor</b> <span class="pill unv">not yet checked in game</span> the window&#39;s Gear part is now three folded sections, Loot Advisor&#39;s sets 1 to 3 for the selected build with a list per act, read from Loot Advisor while the game runs; without it one line points to it.</span></li>
         <li><time>2026-10-10</time><span>The menu marks now go through Script Extender v33's safe interface call, which removes a rare crash while menus are rebuilt; on older Script Extender only the window is shown.</span></li>
         <li><time>2026-10-09</time><span>Shadowheart's first build is now Light Domain Cleric 9 / Sorcerer 3 (Quickened Spell): checked in game, Radiance of the Dawn scales with her total level, so the Sorcerer levels cost it nothing. Light Domain Cleric 12 is her second.</span></li>
@@ -786,7 +793,7 @@ details.dev .dev-body h5 { font-size: var(--fs-s); margin: 1rem 0 .3rem; font-fa
         <thead><tr><th>Key</th><th>Default</th><th>Meaning</th></tr></thead>
         <tbody>
           <tr><td><code>Enabled</code></td><td><code>true</code></td><td>Master switch. <code>false</code> hides all markers, restores frames and tooltip texts.</td></tr>
-          <tr><td><code>Hotkey</code></td><td><code>F6</code></td><td>Key for the item list.</td></tr>
+          <tr><td><code>Hotkey</code></td><td><code>F6</code></td><td>Key for the item list, pressed alone (not with Alt, Ctrl, Shift or the Windows key).</td></tr>
           <tr><td><code>Frames</code></td><td><code>true</code></td><td>Rainbow frames on items.</td></tr>
           <tr><td><code>Markers</code></td><td><code>true</code></td><td>Map markers.</td></tr>
           <tr><td><code>Tooltips</code></td><td><code>true</code></td><td>"Why" text in item tooltips.</td></tr>
@@ -817,7 +824,7 @@ details.dev .dev-body h5 { font-size: var(--fs-s); margin: 1rem 0 .3rem; font-fa
         <li>The tooltip shows a shortened warning (up to three lines); the full text is in the <kbd>F6</kbd> list and on the Sets page.</li>
         <li>The list window uses <code>*</code> instead of the diamond, because its font has no diamond.</li>
         <li>Item names in the in-game list are English; the Sets page uses your game language.</li>
-        <li>The Sets page: Chrome and Edge slow down tabs hidden for more than about 5 minutes (updates then arrive within a minute, and at once when you switch to the tab; Firefox keeps polling). Each page open needs 3–4 seconds to build its images. The area name is approximate ("near …"). In multiplayer only the host writes the page.</li>
+        <li>The Sets page: Chrome and Edge slow down tabs hidden for more than about 5 minutes (updates then arrive within a minute, and at once when you switch to the tab; Firefox keeps polling). Each page open needs 3–4 seconds to build its images. The area name is approximate ("near …"). In multiplayer only the host writes the page, and all players share one item list and one set of map markers: they follow the player who last changed character.</li>
       </ul>
 
       <h3 id="la-faq">FAQ</h3>
@@ -834,6 +841,8 @@ details.dev .dev-body h5 { font-size: var(--fs-s); margin: 1rem 0 .3rem; font-fa
       <h3 id="la-status">Current status</h3>
       <p class="prose"><span class="pill ok">working in game</span> <span class="pill plan">not released yet</span></p>
       <ul class="log">
+        <li><time>2026-12-16</time><span><b>The hotkey</b>, checked in the game: <kbd>F6</kbd> counts only when pressed alone.</span></li>
+        <li><time>2026-12-16</time><span><b>Multiplayer</b> <span class="pill unv">not yet checked in game</span> Your game now always asks for your own character's list, and the window no longer steps aside for another player's level-up.</span></li>
         <li><time>2026-10-10</time><span><b>Closest build for everyone else</b> <span class="pill unv">not yet checked in game</span> a character on none of Build Advisor&#39;s builds gets the most similar one (class levels, subclass, main ability, caster type, weapon style); the <kbd>F6</kbd> header shows it with its similarity and the tooltips say "(closest build)". Build Advisor&#39;s window lists the build&#39;s gear sets from Loot Advisor.</span></li>
         <li><time>2026-10-10</time><span><b>Markers for everyone</b>: the map marks the items of the whole party, the camp, companions who may still join, Tavs and hirelings, one marker per spot listing whose items they are; a marker filter and tie picks in the F6 list and on the Sets page. A spoiler warning in the F6 list and on the Sets page. Item warnings in tooltips now take up to three lines without losing a detail. The pak is compressed (about 1.2 MB).</span></li>
         <li><time>2026-10-10</time><span><b>Crash fixed</b>: the interface pass could read a menu element the game had just freed and crash the game in combat. All interface changes now go through Script Extender v33's safe call; checked in the game with ten combat rounds and no crash.</span></li>

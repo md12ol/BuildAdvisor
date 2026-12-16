@@ -830,11 +830,17 @@ expect(BA.Current.ctx.name == "Tav", "multiplayer: still the own level-up when t
 entities.CCLevelUpDefinition = { theirs }
 tick(); log = {}
 expect(BA.Current.ctx.mode == "Party", "multiplayer: another player's level-up alone is not shown")
--- a character this client controls wins over the owner check
-local driven = paladin6(2); driven.ClientControl = {}
-entities.CCLevelUpDefinition = { theirs, lu(driven, "pal") }
+-- the other player's character carries ClientControl here too: that does not make it this player's
+local driven = wizard3(2); driven.ClientControl = {}
+entities.ClientControl = { driven, ctl }
+entities.CCLevelUpDefinition = { lu(driven, "wiz") }
 tick(); log = {}
-expect(BA.Current.ctx.name == "Tav", "multiplayer: the definition of a controlled character is taken")
+expect(BA.Current.ctx.mode == "Party" and BA.Current.ctx.name == "Karlach",
+  "multiplayer: the other player's controlled character is neither levelled nor shown here: " .. tostring(BA.Current.ctx.name))
+expect(BA.UI.window.Open ~= true, "multiplayer: no window for the other player's level-up")
+entities.CCLevelUpDefinition = { lu(driven, "wiz"), lu(paladin6(1), "pal") }
+tick(); log = {}
+expect(BA.Current.ctx.name == "Tav", "multiplayer: both levelling, the own one is taken")
 -- owners unreadable: the definition shown first stays, whatever the order
 entities.ClientControl = nil
 local a1, b1 = lu(paladin6(nil), "pal"), lu(wizard3(nil), "wiz")
@@ -913,6 +919,332 @@ cpRow.DataContext = vm
 BA.HL.Apply(want, nil, nil, { fresh = true })
 expect(cpTxt.Text == "* Defence", "fresh pass reads a row that was empty a moment ago")
 BA.HL.Clear()
+end
+
+-- 19) whose screen it is, a saved build per character, classes no build uses, the bare hotkey
+do
+static.ClassDescription.art = { Name = "Echo_Artificier", DisplayName = ts(" Artificer") } -- as that mod writes them
+static.ClassDescription.smith = { Name = "BattleSmith", DisplayName = ts("Battle Smith"), ParentGuid = "art" }
+static.ClassDescription.bmsub = { Name = "BattleMaster", DisplayName = ts("Battle Master"), ParentGuid = "ftr" }
+static.ClassDescription.ftr = { Name = "Fighter", DisplayName = ts("Fighter") }
+-- user: the owner on this client (1 = this player, nil = unreadable), as Script Extender's _C() reads it
+local function char(uuid, name, user, classes)
+  local level = 0
+  for _, c in ipairs(classes) do level = level + c.Level end
+  return { Uuid = { EntityUuid = uuid }, EocLevel = { Level = level }, Classes = { Classes = classes },
+           Origin = { Origin = "Generic" }, Race = { Race = "human" }, DisplayName = { Name = ts(name) },
+           ClientControl = {}, ClientCharacter = user and { ReservedUserID = user } or nil }
+end
+local function cls(guid, level, sub) return { ClassUUID = guid, SubClassUUID = sub or "", Level = level } end
+local function lu(ch, guid)
+  return { CCLevelUpDefinition = { Character = ch, LevelUp = { LevelUpData = { Class = guid, SubClass = "" } } } }
+end
+local function page(name, dc) local w = pel("ui::UIWidget", name); w.DataContext = dc; return w end
+local function levelPage(uuid, name)
+  return page(name or "CharacterLevelUp", { Type = "gui::DCCharacterLevelUp", LevelUpCharacter = { EntityUUID = uuid } })
+end
+local hud = page("PlayerPortraits")
+local pal, ftr = nel("Paladin"), nel("Fighter")
+local function screen(...) setRoot({ pel("Grid", "ContentRoot", { hud, assets, ... }), pal, ftr }) end
+local function settle() tick(); tick(); log = {} end
+local function closeAll()
+  entities.CCLevelUpDefinition, entities.CCRespecDefinition, entities.CCCharacterDefinition = nil, nil, nil
+  screen(); settle()
+end
+local function key(mods, k)
+  for _, f in ipairs(subs.KeyInput) do f({ Event = "KeyDown", Key = k or "F7", Repeat = false, Modifiers = mods }) end
+end
+local saved = BA.Settings.Choices
+local function choices(t) BA.Settings.Choices, BA.Settings.NamedBy, BA.Settings.ByHand, BA.Settings.Fresh = t, {}, {}, {} end
+choices({})
+
+-- the level-up page names its own character; owners unreadable, both characters controlled
+local mineTav = char("u-mine", "Tav", nil, { cls("pal", 6, "ven") })
+local theirTav = char("u-their", "Tav", nil, { cls("ftr", 4, "bmsub") })
+entities.ClientControl = { theirTav, mineTav }
+entities.CCLevelUpDefinition = { lu(theirTav, "ftr") }
+screen(); settle()
+expect(BA.Current.ctx == nil or BA.Current.ctx.mode == "Party", "no level-up page here, owners unknown: not shown as a level-up")
+expect(BA.UI.window.Open ~= true, "no level-up page here: the window stays closed")
+for _, pg in ipairs({ "CharacterLevelUp", "CharacterLevelUp_c" }) do
+  for i, defs in ipairs({ { lu(theirTav, "ftr"), lu(mineTav, "pal") }, { lu(mineTav, "pal"), lu(theirTav, "ftr") } }) do
+    entities.CCLevelUpDefinition = defs
+    screen(levelPage("u-mine", pg)); settle()
+    expect(BA.Current.ctx.mode == "Level Up" and BA.Current.ctx.level == 7 and BA.UI.window.Open == true,
+      pg .. " order " .. i .. ": the page's own character is followed")
+  end
+end
+-- the page is under the pause menu: still the same level-up
+local menu = pel("ui::UIWidget", "GameMenu", nil, { Visibility = "Visible" })
+screen(levelPage("u-mine"), menu); settle()
+expect(BA.Current.ctx.mode == "Level Up" and BA.UI.window.Open ~= true, "pause menu over the level-up: still followed, window aside")
+screen(levelPage("u-mine")); settle()
+expect(BA.UI.window.Open == true, "pause menu closed: the window is back")
+closeAll()
+expect(BA.UI.window.Open ~= true, "level-up page closed: the window closes")
+
+-- either sign is enough: an own character's level-up shows although the page cannot be read
+local own = char("u-own", "Own", 1, { cls("pal", 6, "ven") })
+entities.ClientControl = { own }
+entities.CCLevelUpDefinition = { lu(own, "pal") }
+screen(); settle()
+expect(BA.Current.ctx.mode == "Level Up" and BA.UI.window.Open == true, "the own character's level-up shows without a readable page")
+screen(page("CharacterLevelUp", nil)); settle()
+expect(BA.Current.ctx.mode == "Level Up", "a level-up page without a readable character: the own one")
+closeAll()
+
+-- a respec page here while the other player levels up
+entities.ClientControl = { theirTav, mineTav }
+entities.CCLevelUpDefinition = { lu(theirTav, "ftr") }
+entities.CCRespecDefinition = { { CCRespecDefinition = { Definition = { Name = "Tav", Abilities = { 0, 10, 13, 14, 10, 17, 8 },
+  Definition = { Race = "human", Subrace = "", Origin = "tav" },
+  LevelUpData = { Class = "clr", SubClass = "", Upgrades = { AbilityBonuses = {} } } } } } }
+for _, pg in ipairs({ "CharacterRespec", "CharacterRespec_c" }) do
+  screen(page(pg)); settle()
+  expect(BA.Current.ctx.mode == "Respec", pg .. ": the respec, not the other player's level-up: " .. tostring(BA.Current.ctx.mode))
+end
+screen(menu); settle()
+expect(BA.Current.ctx.mode == "Respec", "the respec page is gone from the tree under the pause menu: still followed")
+screen(); settle()
+expect(BA.Current.ctx == nil or BA.Current.ctx.mode == "Party", "the other player's respec is not shown without a page here")
+closeAll()
+
+-- two Tavs with the same name keep their own builds; today's "origin|name" entries still count
+choices({ ["generic|tav"] = "throwzerker" })
+local tavA, tavB = char("u-a", "Tav", 1, { cls("ftr", 4, "bmsub") }), char("u-b", "Tav", 1, { cls("pal", 6, "ven") })
+local function pick(id)
+  for i, e in ipairs(BA.UI.ranked) do
+    if e.build and e.build.id == id then BA.UI.combo.SelectedIndex = i - 1; BA.UI.combo.OnChange(BA.UI.combo); return true end
+  end
+  return false
+end
+local function follow(ch) entities.ClientControl = { ch }; settle() end
+follow(tavA)
+expect(BA.Current.build.id == "throwzerker", "a build saved under origin|name is kept: " .. tostring(BA.Current.build.id))
+follow(tavB)
+expect(BA.Current.build.id == "sorcadin", "a second Tav starts with its own recommendation: " .. tostring(BA.Current.build.id))
+expect(pick("oathbreaker"), "the second Tav's list offers the Oathbreaker")
+settle()
+expect(BA.Current.build.id == "oathbreaker", "the second Tav's pick is used")
+follow(tavA)
+expect(BA.Current.build.id == "throwzerker", "the first Tav keeps its build: " .. tostring(BA.Current.build.id))
+follow(tavB)
+expect(BA.Current.build.id == "oathbreaker", "the second Tav keeps its build: " .. tostring(BA.Current.build.id))
+expect(BA.Settings.Choices["generic|tav"] == "oathbreaker", "the last pick stays under origin|name for an older Loot Advisor")
+follow(char("u-c", "Tav", 1, { cls("clr", 3) }))
+expect(BA.Current.build.id == "lightquick", "a third Tav without a pick is not given another one's: " .. tostring(BA.Current.build.id))
+-- two characters that look the same in every way but their UUID: the pick goes to the one shown
+do
+local twinA, twinB = char("u-t1", "Twin", 1, { cls("ftr", 4, "bmsub") }), char("u-t2", "Twin", 1, { cls("ftr", 4, "bmsub") })
+follow(twinA); follow(twinB)
+pick("throwzerker"); settle()
+expect(BA.Current.build.id == "throwzerker" and BA.Settings.Choices["u-t1"] == nil, "a twin's pick is its own")
+end
+-- a pick made during the respec belongs to the character that is respecced
+follow(tavA)
+entities.CCRespecDefinition = { { CCRespecDefinition = { Definition = { Name = "Tav", Abilities = { 0, 10, 13, 14, 10, 17, 8 },
+  Definition = { Race = "human", Subrace = "", Origin = "tav" },
+  LevelUpData = { Class = "ftr", SubClass = "", Upgrades = { AbilityBonuses = {} } } } } } }
+screen(page("CharacterRespec")); settle()
+expect(BA.Current.ctx.mode == "Respec" and BA.Current.build.id == "throwzerker", "respec: the character's own saved build")
+expect(pick("battlemaster"), "respec: another build can be picked"); settle()
+closeAll(); follow(tavA)
+expect(BA.Current.build.id == "battlemaster", "the respec pick stays with that character: " .. tostring(BA.Current.build.id))
+follow(tavB)
+expect(BA.Current.build.id == "oathbreaker", "the other Tav is not touched by it: " .. tostring(BA.Current.build.id))
+
+-- a class no build uses: no window, no marks, no recommendation, also with an old saved build under that name
+do
+choices({ ["generic|tav"] = "sorcadin" })
+local smith = char("u-smith", "Tav", 1, { cls("art", 3, "smith") })
+entities.ClientControl = { smith }
+entities.CCLevelUpDefinition = { lu(smith, "art") }
+screen(levelPage("u-smith")); settle()
+expect(BA.Current.ctx.mode == "Level Up" and BA.Current.build == nil, "Artificer: no build recommended: "
+  .. tostring(BA.Current.build and BA.Current.build.id))
+expect(BA.UI.window.Open ~= true, "Artificer: the window does not open by itself")
+expect(pal.Text == "Paladin" and ftr.Text == "Fighter", "Artificer: nothing starred: " .. pal.Text .. ", " .. ftr.Text)
+log = {}; key(nil)
+local said = table.concat(log, " | ")
+expect(BA.UI.window.Open == true and said:find("no build", 1, true) ~= nil and said:find("Artificer", 1, true) ~= nil,
+  "Artificer: F7 says there is no build: " .. said)
+settle()
+expect(BA.UI.window.Open == true, "Artificer: the window opened with F7 stays open")
+expect(pick("sorcadin"), "Artificer: a build can be picked by hand"); settle()
+expect(BA.Current.build and BA.Current.build.id == "sorcadin" and pal.Text == "* Paladin", "Artificer: the picked build is followed")
+said = BA.Current.analysis.warnings[1]
+for _, chk in ipairs(BA.Current.analysis.checks) do said = said .. " | " .. chk.text end
+expect(said:find(", Artificer 3/0", 1, true) and said:find("Class this level: Artificer ->", 1, true),
+  "Artificer: the window uses the class's display name: " .. said)
+expect(BA.Settings.Choices["u-smith"] == "sorcadin", "Artificer: the pick is saved where Loot Advisor reads it")
+BA.UI.combo.SelectedIndex = 0; BA.UI.combo.OnChange(BA.UI.combo); settle()
+expect(BA.Current.build == nil and pal.Text == "Paladin", "Artificer: the pick can be undone and its stars go")
+expect(BA.UI.window.Open == true, "Artificer: undoing the pick leaves the window open")
+closeAll()
+local multi = char("u-multi", "Multi", 1, { cls("ftr", 2), cls("art", 1) })
+entities.ClientControl = { multi }; entities.CCLevelUpDefinition = { lu(multi, "ftr") }
+screen(levelPage("u-multi")); settle()
+expect(BA.Current.build == nil and BA.UI.window.Open ~= true, "Fighter with Artificer levels: no build, no window")
+closeAll()
+-- looking at the Artificer in a Fighter's level-up does not take the plan away
+local plain = char("u-plain", "Plain", 1, { cls("ftr", 2) })
+entities.ClientControl = { plain }; entities.CCLevelUpDefinition = { lu(plain, "art") }
+screen(levelPage("u-plain")); settle()
+expect(BA.Current.build ~= nil and BA.UI.window.Open == true, "Fighter looking at the Artificer: the Fighter's plan stays")
+closeAll()
+end
+-- character creation: the window follows the class under the cursor
+local function creation(guid)
+  entities.CCCharacterDefinition = { { CCCharacterDefinition = { Definition = { Name = "Tav", Abilities = { 0, 0, 6, 7, 0, 7, 2 },
+    Definition = { Race = "human", Subrace = "", Origin = "tav" },
+    LevelUpData = { Class = guid, SubClass = "", Upgrades = { AbilityBonuses = {} } } } } } }
+end
+choices({})
+entities.ClientControl = nil
+creation("art"); screen(page("CharacterCreation")); settle()
+expect(BA.Current.build == nil and BA.UI.window.Open ~= true, "new Artificer: no window")
+creation("pal"); settle()
+expect(BA.Current.build ~= nil and BA.UI.window.Open == true, "switched to Paladin: the window opens")
+creation("art"); settle()
+expect(BA.UI.window.Open ~= true and pal.Text == "Paladin", "back to Artificer: window and stars go")
+-- opened by hand it stays, and the build picked there survives the switch to the class it asks for
+key(nil); settle()
+expect(pick("oathbreaker"), "new Artificer: a build can be picked"); settle()
+creation("pal"); settle()
+expect(BA.Current.build and BA.Current.build.id == "oathbreaker" and BA.UI.window.Open == true,
+  "the hand-picked build stays after switching to its class: " .. tostring(BA.Current.build and BA.Current.build.id))
+-- typing the final name keeps the pick; the old name is free again
+entities.CCCharacterDefinition[1].CCCharacterDefinition.Definition.Name = "Bob"; settle()
+expect(BA.Current.build.id == "oathbreaker", "renamed during creation: the pick comes along: " .. tostring(BA.Current.build.id))
+expect(BA.Settings.Choices["generic|tav"] == nil, "renamed during creation: nothing is left under the old name")
+closeAll(); follow(char("u-bob", "Bob", 1, { cls("pal", 1) }))
+expect(BA.Current.build.id == "oathbreaker", "the finished character has the build picked in creation")
+entities.ClientControl = nil
+-- closed by the player it stays closed while classes are browsed, until the next screen
+creation("pal"); screen(page("CharacterCreation")); settle()
+expect(BA.UI.window.Open == true, "creation: opens by itself")
+key(nil); creation("art"); settle(); creation("pal"); settle()
+expect(BA.UI.window.Open ~= true, "closed by the player: browsing past the Artificer does not open it again")
+closeAll(); creation("pal"); screen(page("CharacterCreation")); settle()
+expect(BA.UI.window.Open == true, "the next creation screen opens it again")
+closeAll()
+
+-- whom a pick without a UUID belongs to: one made in creation the new (level 1) character, an old one an older character
+do
+local function create(name, id)
+  creation("pal"); entities.CCCharacterDefinition[1].CCCharacterDefinition.Definition.Name = name
+  screen(page("CharacterCreation")); settle()
+  if id then expect(pick(id), name .. " picks " .. id .. " in creation"); settle() end
+end
+choices({ ["generic|tav"] = "throwzerker" })
+create("Tav")
+expect(BA.Current.build.id == "sorcadin", "creation: an old pick for the name is not suggested: " .. BA.Current.build.id)
+closeAll(); follow(char("u-new", "Tav", 1, { cls("pal", 1) }))
+expect(BA.Current.build.id == "sorcadin", "a new Tav does not take an older Tav's pick: " .. BA.Current.build.id)
+follow(char("u-old", "Tav", 1, { cls("ftr", 5, "bmsub") }))
+expect(BA.Current.build.id == "throwzerker", "the older Tav still gets its pick after that: " .. BA.Current.build.id)
+choices({}); entities.ClientControl = nil
+create("Tav", "oathbreaker"); closeAll(); follow(char("u-old2", "Tav", 1, { cls("pal", 6, "ven") }))
+expect(BA.Current.build.id == "sorcadin", "creation left, an older Tav loaded: it does not get that pick: " .. BA.Current.build.id)
+-- origins keep their UUID in every campaign: the new campaign's pick replaces the old one
+local function karlach(level)
+  local k = char("u-karlach", "Karlach", 1, { cls("pal", level) }); k.Origin = { Origin = "Karlach" }; return k
+end
+static.Origin.ka = { Name = "Karlach" }
+choices({ ["u-karlach"] = "throwzerker", ["karlach|karlach"] = "throwzerker" }); BA.Settings.NamedBy = { ["karlach|karlach"] = "u-karlach" }
+creation("pal")
+local kd = entities.CCCharacterDefinition[1].CCCharacterDefinition.Definition; kd.Name, kd.Definition.Origin = "Karlach", "ka"
+screen(page("CharacterCreation")); settle()
+expect(pick("giants"), "Karlach picks giants in creation"); settle()
+closeAll(); follow(karlach(1))
+expect(BA.Current.build.id == "giants", "a new campaign's Karlach follows the build picked in creation: " .. BA.Current.build.id)
+entities.ClientControl = nil; closeAll()
+end
+
+-- two players create (or respec) at once: the open page's class, race and origin tell whose definition it is
+do
+choices({})
+local function cdef(name, guid, race)
+  return { CCCharacterDefinition = { Definition = { Name = name, Abilities = { 0, 0, 6, 7, 0, 7, 2 },
+    Definition = { Race = race or "human", Subrace = "", Origin = "tav" },
+    LevelUpData = { Class = guid, SubClass = "", Upgrades = { AbilityBonuses = {} } } } } }
+end
+local function ccPage(class, race)
+  return page("CharacterCreation", { Type = "gui::DCCharacterCreation", SelectedClass = { IDString = class },
+    SelectedRace = { IDString = race or "Human" }, SelectedOrigin = { IDString = "Generic" } })
+end
+local theirs, mine = cdef("Tav", "ftr"), cdef("Tav", "pal")
+entities.CCCharacterDefinition = { theirs, mine }
+screen(ccPage("Paladin")); settle()
+expect(BA.Current.ctx.pendingClass.name == "Paladin", "two creations: the open page's class: " .. BA.Current.ctx.pendingClass.name)
+entities.CCCharacterDefinition = { mine, theirs }; settle()
+expect(BA.Current.ctx.pendingClass.name == "Paladin", "two creations, other order: still the own one")
+-- the page shows a new class a moment before the definition does, and it is the other player's class
+screen(ccPage("Fighter")); tick(); tick()
+expect(BA.Current.ctx.pendingClass.name == "Paladin", "two creations: no jump to the other player for a moment")
+mine.CCCharacterDefinition.Definition.LevelUpData.Class = "ftr"; settle(); settle()
+mine.CCCharacterDefinition.Definition.LevelUpData.Class = "clr"; screen(ccPage("Cleric")); settle()
+expect(BA.Current.ctx.pendingClass.name == "Cleric", "two creations: both were Fighters, then the own one is a Cleric")
+closeAll()
+local function rdef(guid)
+  return { CCRespecDefinition = { Definition = { Name = "Tav", Abilities = { 0, 10, 13, 14, 10, 17, 8 },
+    Definition = { Race = "human", Subrace = "", Origin = "tav" },
+    LevelUpData = { Class = guid, SubClass = "", Upgrades = { AbilityBonuses = {} } } } } }
+end
+-- one player creates while the other respecs: the page open here decides which of the two counts
+local host = char("u-host", "Tav", 2, { cls("ftr", 5) })
+entities.ClientControl = { host }
+entities.CCCharacterDefinition, entities.CCRespecDefinition = { cdef("Newbie", "pal") }, { rdef("clr") }
+screen(ccPage("Paladin")); settle()
+expect(BA.Current.ctx.mode == "Character Creation", "own creation, the other player's respec: " .. BA.Current.ctx.mode)
+screen(page("CharacterRespec")); settle()
+expect(BA.Current.ctx.mode == "Respec", "own respec, the other player's creation: " .. BA.Current.ctx.mode)
+closeAll()
+entities.CCRespecDefinition = { rdef("clr") }
+entities.CCFullRespecDefinition = { { CCFullRespecDefinition = { Definition = { Name = "Mine", Abilities = { 0, 10, 13, 14, 10, 17, 8 },
+  Definition = { Race = "human", Subrace = "", Origin = "tav" }, LevelUpData = { { Class = "pal", SubClass = "" } } } } } }
+screen(page("CharacterFullRespec")); settle()
+expect(BA.Current.ctx.name == "Mine", "own full respec, the other player's respec: " .. tostring(BA.Current.ctx.name))
+entities.CCFullRespecDefinition = nil
+closeAll()
+entities.ClientControl = { tavB }
+local r1, r2 = rdef("ftr"), rdef("pal")
+entities.CCRespecDefinition = { r1, r2 }
+screen(page("CharacterRespec")); settle()
+local seen = BA.Current.ctx.pendingClass.name
+for _ = 1, 4 do
+  entities.CCRespecDefinition = { entities.CCRespecDefinition[2], entities.CCRespecDefinition[1] }
+  tick()
+  expect(BA.Current.ctx.pendingClass.name == seen, "two respecs of one name, page unreadable: no switching back and forth")
+end
+closeAll()
+end
+for _, c in ipairs({ "Barbarian", "Bard", "Cleric", "Druid", "Fighter", "Monk", "Paladin", "Ranger", "Rogue", "Sorcerer",
+                     "Warlock", "Wizard" }) do
+  expect(BA.UnusedClass({ classes = { { name = c, display = c, level = 1 } } }) == nil, c .. " has builds")
+end
+
+-- the hotkey alone: with Alt, Ctrl, Shift or the Windows key it belongs to another mod; lock keys do not count
+local function mods(s) return setmetatable({}, { __tostring = function() return "SDLKeyModifier(" .. s .. ")" end }) end
+entities.ClientControl = { own }; settle()
+BA.UI.window.Open = false
+for _, m in ipairs({ "LAlt", "RAlt", "LCtrl", "RCtrl", "LShift", "RShift", "LGui", "RGui", "LAlt,Num" }) do
+  key(mods(m)); expect(BA.UI.window.Open ~= true, m .. " + F7 does not open the window")
+  BA.UI.window.Open = false
+end
+for _, m in ipairs({ "", "Num", "Caps,Num", "Scroll" }) do
+  key(mods(m)); expect(BA.UI.window.Open == true, "F7 with [" .. m .. "] opens the window")
+  BA.UI.window.Open = false
+end
+-- a hotkey that is a modifier key itself names that modifier in its own event
+BA.Settings.Hotkey = "RCTRL"
+key(mods("RCtrl,Num"), "RCTRL"); expect(BA.UI.window.Open == true, "Right Ctrl as the hotkey opens the window")
+BA.UI.window.Open = false
+key(mods("LAlt,RCtrl"), "RCTRL"); expect(BA.UI.window.Open ~= true, "Alt + Right Ctrl as the hotkey does not")
+BA.Settings.Hotkey = "F7"
+choices(saved)
+entities.ClientControl = nil
+closeAll()
 end
 
 -- 7) every build has 12 levels, valid abilities (27 point buy) and classes

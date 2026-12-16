@@ -44,11 +44,39 @@ local function startClass(ctx)
   return first and first.name or (ctx.pendingClass and ctx.pendingClass.name)
 end
 
--- Returns ordered list of { build = b, reason = "..." }
+-- The classes the builds use
+local buildClasses = {}
+for _, b in ipairs(BA.Builds) do
+  for _, c in ipairs(b.classes) do buildClasses[c] = true end
+end
+
+-- The name a class goes by in the window: the builds' own, or for a class added by another mod its display name
+local function classLabel(c)
+  return not buildClasses[c.name] and c.display or tostring(c.name)
+end
+
+-- The first class the character has that no build uses (a class added by another mod), or nil. During creation and
+-- respec that is the class picked on the screen; a level-up only looking at such a class does not count.
+function BA.UnusedClass(ctx)
+  for _, c in ipairs(ctx and ctx.classes or {}) do
+    if not buildClasses[c.name] then return c end
+  end
+  return nil
+end
+
+-- Returns ordered list of { build = b, reason = "..." }. For a character with a class no build uses it opens with
+-- { none = <that class> }: nothing is recommended, every build can still be picked by hand.
 function BA.RankBuilds(ctx, showAll)
   local out, seen = {}, {}
   local function add(b, reason)
     if b and not seen[b.id] then seen[b.id] = true; table.insert(out, { build = b, reason = reason }) end
+  end
+
+  local unused = BA.UnusedClass(ctx)
+  if unused then
+    out[1] = { none = unused }
+    for _, b in ipairs(BA.Builds) do add(b, "Tier " .. b.tier) end
+    return out
   end
 
   local origin = BA.OriginInfo(ctx)
@@ -120,7 +148,7 @@ function BA.Analyse(ctx, build)
   if ctx.pendingClass and ctx.mode ~= "Party" then
     local ok = ctx.pendingClass.name == want
     table.insert(a.checks, { ok = ok, label = "class", text = ok and ("Class this level: " .. want) or
-      ("Class this level: " .. tostring(ctx.pendingClass.name) .. " -> take " .. want) })
+      ("Class this level: " .. classLabel(ctx.pendingClass) .. " -> take " .. want) })
   end
 
   -- Class split so far vs plan
@@ -139,9 +167,10 @@ function BA.Analyse(ctx, build)
   end
   local expect = planCounts(build, (ctx.mode == "Level Up") and n - 1 or n)
   if ctx.mode ~= "Character Creation" and ctx.mode ~= "Respec" then
-    local diff = {}
+    local diff, label = {}, {}
+    for _, c in ipairs(ctx.classes or {}) do label[c.name] = classLabel(c) end
     for cls, lv in pairs(expect) do if (have[cls] or 0) ~= lv then table.insert(diff, cls .. " " .. (have[cls] or 0) .. "/" .. lv) end end
-    for cls, lv in pairs(have) do if not expect[cls] then table.insert(diff, cls .. " " .. lv .. "/0") end end
+    for cls, lv in pairs(have) do if not expect[cls] then table.insert(diff, label[cls] .. " " .. lv .. "/0") end end
     if #diff > 0 then
       table.insert(a.warnings, "Class levels differ from the plan (" .. table.concat(diff, ", ") ..
         "). Keep following the plan or respec with Withers (100 gold) to line up.")
